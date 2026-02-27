@@ -1,0 +1,28 @@
+# Sadece veritabanı başlatmak için kullanın:
+# docker compose -f docker-compose.db-only.yml up -d
+
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mail-agent-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mailagent}
+      POSTGRES_USER: ${POSTGRES_USER:-mailagent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailagent}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+    driver: local

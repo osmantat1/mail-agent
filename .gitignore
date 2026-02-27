@@ -27,3 +27,20 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+*.iml
+
+# ─── Java / Maven / Spring Boot ───
+target/
+*.jar
+*.war
+*.class
+.mvn/
+!.mvn/wrapper/maven-wrapper.properties
+
+# ─── Next.js ───
+.next/
+out/
+build/
+
+# ─── Docker ───
+pgdata/

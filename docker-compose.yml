@@ -1,0 +1,84 @@
+version: '3.9'
+
+services:
+
+  # ─────────────────────────────────────────
+  # 🐘 PostgreSQL Veritabanı
+  # ─────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: mail-agent-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mailagent}
+      POSTGRES_USER: ${POSTGRES_USER:-mailagent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - mail-agent-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailagent}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────
+  # ☕ Spring Boot Backend
+  # ─────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mail-agent-backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-mailagent}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-mailagent}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GMAIL_CLIENT_ID: ${GMAIL_CLIENT_ID}
+      GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET}
+      GMAIL_REFRESH_TOKEN: ${GMAIL_REFRESH_TOKEN}
+      API_KEY: ${API_KEY}
+      MAIL_CHECK_CRON: ${MAIL_CHECK_CRON:-0 */4 * * *}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - mail-agent-network
+
+  # ─────────────────────────────────────────
+  # ⚛️ Next.js Frontend
+  # ─────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mail-agent-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      API_KEY: ${API_KEY}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - mail-agent-network
+
+# ─────────────────────────────────────────
+# 📦 Volumes & Networks
+# ─────────────────────────────────────────
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  mail-agent-network:
+    driver: bridge
