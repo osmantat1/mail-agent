@@ -21,7 +21,7 @@ services:
     networks:
       - mail-agent-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailagent}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailagent}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -44,7 +44,7 @@ services:
       GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET}
       GMAIL_REFRESH_TOKEN: ${GMAIL_REFRESH_TOKEN}
       API_KEY: ${API_KEY}
-      MAIL_CHECK_CRON: ${MAIL_CHECK_CRON:-0 */4 * * *}
+      MAIL_CHECK_CRON: ${MAIL_CHECK_CRON:-0 0 */4 * * *}
     ports:
       - "8080:8080"
     depends_on:
